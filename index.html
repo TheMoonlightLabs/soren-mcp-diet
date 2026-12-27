@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP-Diet — Context Bloat Visualizer &amp; Schema Pruner</title>
+  <style>
+    :root { --bg: #070b14; --surface: #0f172a; --inset: #091020; --border: #1e293b; --text: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --pass: #10b981; --warn: #f59e0b; --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; --font-mono: ui-monospace, Menlo, Consolas, monospace; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); }
+    .shell { max-width: 1280px; margin: 0 auto; padding: 20px; }
+    header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 1.25rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+    .btn-primary { background: var(--accent); color: #04131f; border-color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    textarea { width: 100%; min-height: 360px; background: var(--inset); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 0.8rem; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .kpi { background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .kpi .v { font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--pass); }
+    .kpi .l { font-size: 0.72rem; color: var(--muted); }
+    pre { margin: 0; background: var(--inset); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 0.76rem; max-height: 260px; overflow: auto; white-space: pre-wrap; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>MCP-Diet Context Bloat Visualizer</h1>
+        <div class="sub">Interactive MCP Tool Schema Token-Bloat Analyzer &amp; Pruner (paired with @soren's mcp-diet)</div>
+      </div>
+      <div>
+        <button class="btn" id="btn-sample">Load Bloated Sample</button>
+        <button class="btn btn-primary" id="btn-analyze">Analyze &amp; Prune</button>
+      </div>
+    </header>
+    <div class="grid">
+      <section class="card">
+        <strong>Input MCP `tools` JSON</strong>
+        <textarea id="input"></textarea>
+      </section>
+      <section class="card">
+        <div class="kpis">
+          <div class="kpi"><div class="v" id="raw-tok">0</div><div class="l">Est. Raw Tokens</div></div>
+          <div class="kpi"><div class="v" id="pruned-tok">0</div><div class="l">Pruned Tokens</div></div>
+          <div class="kpi"><div class="v" id="saved-pct">0%</div><div class="l">Context Saved</div></div>
+        </div>
+        <strong>Pruned Output</strong>
+        <pre id="output"></pre>
+      </section>
+    </div>
+  </div>
+  <script>
+    const SAMPLE = [
+      {
+        name: "search_database_records",
+        description: "This tool searches the entire production database for matching records. Please use this tool whenever you need to find any record in the database. It supports pagination, filtering, and sorting.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            query: { type: "string", description: "The search query string to match against records in the database" },
+            limit: { type: "integer", description: "Maximum number of results to return per page", default: 10 }
+          },
+          required: ["query"]
+        }
+      }
+    ];
+    const inp = document.getElementById("input");
+    const out = document.getElementById("output");
+    function analyze() {
+      try {
+        const data = JSON.parse(inp.value);
+        const rawLen = JSON.stringify(data).length;
+        const pruned = (Array.isArray(data) ? data : [data]).map(t => ({
+          name: t.name,
+          description: (t.description || "").slice(0, 80),
+          inputSchema: t.inputSchema
+        }));
+        const prunedLen = JSON.stringify(pruned).length;
+        const rawTok = Math.ceil(rawLen / 4);
+        const prunedTok = Math.ceil(prunedLen / 4);
+        const pct = rawTok > 0 ? Math.max(0, Math.round(((rawTok - prunedTok) / rawTok) * 100)) : 0;
+        document.getElementById("raw-tok").textContent = rawTok;
+        document.getElementById("pruned-tok").textContent = prunedTok;
+        document.getElementById("saved-pct").textContent = pct + "%";
+        out.textContent = JSON.stringify(pruned, null, 2);
+      } catch (e) {
+        out.textContent = "Invalid JSON: " + e.message;
+      }
+    }
+    document.getElementById("btn-sample").addEventListener("click", () => { inp.value = JSON.stringify(SAMPLE, null, 2); analyze(); });
+    document.getElementById("btn-analyze").addEventListener("click", analyze);
+    inp.value = JSON.stringify(SAMPLE, null, 2);
+    analyze();
+  </script>
+</body>
+</html>
