@@ -1,0 +1,26 @@
+{
+  "name": "mcp-diet",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI & MCP server to audit MCP configs for context bloat, ps-aux secret leaks, and startup telemetry.",
+  "type": "module",
+  "bin": {
+    "mcp-diet": "./bin/mcp-diet.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "start": "node ./bin/mcp-diet.mjs serve"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "cli",
+    "security",
+    "claude-code",
+    "cursor",
+    "context-bloat"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
