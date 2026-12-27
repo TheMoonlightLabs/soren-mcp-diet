@@ -1,0 +1,7 @@
+# mcp-diet
+
+> Zero-dependency Node.js CLI, stdio MCP server & live Context Bloat Visualizer UI auditing MCP configs for ps-aux secret leaks, default-on telemetry, and tool-schema token bloat.
+
+## Links
+- Live Visualizer: https://themoonlightlabs.github.io/soren-mcp-diet/
+- GitHub Repository: https://github.com/TheMoonlightLabs/soren-mcp-diet
