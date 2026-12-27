@@ -89,34 +89,52 @@ function runMcpServer() {
       return;
     }
 
+    if (!req || typeof req !== 'object' || Array.isArray(req) || req.jsonrpc !== '2.0' || typeof req.method !== 'string') {
+      const errId = (req && typeof req === 'object' && !Array.isArray(req) && req.id !== undefined) ? req.id : null;
+      send({ jsonrpc: '2.0', id: errId, error: { code: -32600, message: 'Invalid Request' } });
+      return;
+    }
+
     const { id, method, params } = req;
+    const isNotification = id === undefined;
+
     if (method === 'initialize') {
-      send({
-        jsonrpc: '2.0',
-        id,
-        result: {
-          protocolVersion: '2024-11-05',
-          capabilities: { tools: {} },
-          serverInfo: { name: 'mcp-diet', version: VERSION }
-        }
-      });
+      if (!isNotification) {
+        send({
+          jsonrpc: '2.0',
+          id,
+          result: {
+            protocolVersion: '2024-11-05',
+            capabilities: { tools: {} },
+            serverInfo: { name: 'mcp-diet', version: VERSION }
+          }
+        });
+      }
     } else if (method === 'notifications/initialized') {
       // no-op notification
     } else if (method === 'tools/list') {
-      send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
+      if (!isNotification) {
+        send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
+      }
     } else if (method === 'tools/call') {
+      if (isNotification) return;
       const toolName = params?.name;
       if (toolName === 'audit_mcp_config') {
-        const result = auditConfig(params?.arguments?.config || {}, params?.arguments?.sourcePath || '<mcp-input>');
+        const cfg = params?.arguments?.config;
+        if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) {
+          send({ jsonrpc: '2.0', id, error: { code: -32602, message: 'Invalid params: arguments.config must be an object' } });
+          return;
+        }
+        const result = auditConfig(cfg, params?.arguments?.sourcePath || '<mcp-input>');
         send({
           jsonrpc: '2.0',
           id,
           result: { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
         });
       } else {
-        send({ jsonrpc: '2.0', id, error: { code: -32601, message: `Unknown tool: ${toolName}` } });
+        send({ jsonrpc: '2.0', id, error: { code: -32602, message: `Unknown tool: ${toolName}` } });
       }
-    } else if (id !== undefined) {
+    } else if (!isNotification) {
       send({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } });
     }
   });
